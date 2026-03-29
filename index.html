@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project ROI Calculator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header class="app-header">
+  <div>
+    <h1>Project ROI Calculator</h1>
+    <p class="header-sub">Estimate the economics of capital investments</p>
+  </div>
+  <div class="preset-bar">
+    <span class="preset-label">Quick presets:</span>
+    <button class="btn-preset" data-preset="saas">SaaS Project</button>
+    <button class="btn-preset" data-preset="costsaving">Cost-Saving Project</button>
+    <button class="btn-reset">Reset</button>
+  </div>
+</header>
+
+<!-- ── Main layout ─────────────────────────────────────────────────────────── -->
+<main class="app-main">
+
+  <!-- ════════════════════ INPUT PANEL ═══════════════════════════════════════ -->
+  <div class="inputs-panel">
+
+    <!-- ── 1. Project Basics ─────────────────────────────────────────────── -->
+    <section class="input-section">
+      <h2 class="section-title">Project Basics</h2>
+      <div class="field-grid">
+        <div class="field-group">
+          <label for="inp-currency">Currency</label>
+          <select id="inp-currency">
+            <option value="GBP">£ GBP</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="inp-start-year">Project Start Year</label>
+          <input type="number" id="inp-start-year" min="2000" max="2050" value="2025">
+        </div>
+        <div class="field-group full-width">
+          <label for="inp-horizon">
+            Analysis Horizon (years)
+            <span class="tooltip-icon" data-tooltip="How many years to model. Longer horizons capture more value but increase uncertainty. 5–10 years is typical.">?</span>
+          </label>
+          <input type="number" id="inp-horizon" min="1" max="30" value="7">
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 2. Investment Costs ───────────────────────────────────────────── -->
+    <section class="input-section">
+      <h2 class="section-title">
+        Investment Costs (Capex)
+        <span class="tooltip-icon" data-tooltip="Capital expenditure — the money spent to build or acquire the asset. Year 0 is the main upfront cost.">?</span>
+      </h2>
+
+      <div class="field-group" style="margin-bottom:12px">
+        <label for="inp-capex-initial">
+          Initial Investment — Year 0
+          <span class="tooltip-icon" data-tooltip="The one-off upfront project cost, paid before the asset starts generating returns.">?</span>
+        </label>
+        <div class="input-prefix">
+          <span class="prefix-symbol" id="sym-capex">£</span>
+          <input type="number" id="inp-capex-initial" min="0" value="500000">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>
+          Additional Capital Expenditure
+          <span class="tooltip-icon" data-tooltip="Further investment after Year 0 — e.g. a phase-2 upgrade, hardware refresh, or expansion costs.">?</span>
+        </label>
+        <table class="add-row-table" id="tbl-add-capex">
+          <thead><tr><th>Year</th><th>Amount</th><th></th></tr></thead>
+          <tbody id="add-capex-body"></tbody>
+        </table>
+        <button class="btn-add-row" id="btn-add-capex">+ Add year</button>
+      </div>
+    </section>
+
+    <!-- ── 3. Operating Costs ────────────────────────────────────────────── -->
+    <section class="input-section">
+      <h2 class="section-title">
+        Annual Operating Costs (Opex)
+        <span class="tooltip-icon" data-tooltip="Ongoing costs the project introduces each year: maintenance, licences, cloud hosting, staffing, etc.">?</span>
+      </h2>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-section="opex" data-mode="simple">Simple</button>
+        <button class="mode-btn"        data-section="opex" data-mode="advanced">Year by Year</button>
+      </div>
+      <div id="opex-simple">
+        <div class="field-grid cols-3">
+          <div class="field-group">
+            <label for="inp-opex-start">First Year</label>
+            <input type="number" id="inp-opex-start" min="1" max="30" value="1">
+          </div>
+          <div class="field-group">
+            <label for="inp-opex-base">
+              Annual Amount
+              <span class="tooltip-icon" data-tooltip="The opex in the first year it applies.">?</span>
+            </label>
+            <div class="input-prefix">
+              <span class="prefix-symbol" id="sym-opex">£</span>
+              <input type="number" id="inp-opex-base" min="0" value="50000">
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="inp-opex-growth">Growth %/yr</label>
+            <input type="number" id="inp-opex-growth" value="3" step="0.1">
+          </div>
+        </div>
+      </div>
+      <div id="opex-advanced" class="hidden">
+        <div class="table-scroll">
+          <table class="year-table"><thead><tr><th>Year</th><th>Amount</th></tr></thead>
+            <tbody id="opex-year-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 4. New Revenue / Income ───────────────────────────────────────── -->
+    <section class="input-section">
+      <h2 class="section-title">
+        New Revenue / Income
+        <span class="tooltip-icon" data-tooltip="New income the project generates — e.g. product sales, subscription fees, new customers.">?</span>
+      </h2>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-section="income" data-mode="simple">Simple</button>
+        <button class="mode-btn"        data-section="income" data-mode="advanced">Year by Year</button>
+      </div>
+      <div id="income-simple">
+        <div class="field-grid cols-3">
+          <div class="field-group">
+            <label for="inp-income-start">First Year</label>
+            <input type="number" id="inp-income-start" min="1" max="30" value="1">
+          </div>
+          <div class="field-group">
+            <label for="inp-income-base">Base Annual Income</label>
+            <div class="input-prefix">
+              <span class="prefix-symbol" id="sym-income">£</span>
+              <input type="number" id="inp-income-base" min="0" value="200000">
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="inp-income-growth">Growth %/yr</label>
+            <input type="number" id="inp-income-growth" value="10" step="0.1">
+          </div>
+        </div>
+      </div>
+      <div id="income-advanced" class="hidden">
+        <div class="table-scroll">
+          <table class="year-table"><thead><tr><th>Year</th><th>Amount</th></tr></thead>
+            <tbody id="income-year-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 5. Cost Savings ───────────────────────────────────────────────── -->
+    <section class="input-section">
+      <h2 class="section-title">
+        Cost Savings
+        <span class="tooltip-icon" data-tooltip="Costs you avoid because of the project — e.g. headcount reduction, lower energy bills, fewer defects.">?</span>
+      </h2>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-section="savings" data-mode="simple">Simple</button>
+        <button class="mode-btn"        data-section="savings" data-mode="advanced">Year by Year</button>
+      </div>
+      <div id="savings-simple">
+        <div class="field-grid cols-3">
+          <div class="field-group">
+            <label for="inp-savings-start">First Year</label>
+            <input type="number" id="inp-savings-start" min="1" max="30" value="1">
+          </div>
+          <div class="field-group">
+            <label for="inp-savings-base">Base Annual Savings</label>
+            <div class="input-prefix">
+              <span class="prefix-symbol" id="sym-savings">£</span>
+              <input type="number" id="inp-savings-base" min="0" value="30000">
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="inp-savings-growth">Growth %/yr</label>
+            <input type="number" id="inp-savings-growth" value="5" step="0.1">
+          </div>
+        </div>
+      </div>
+      <div id="savings-advanced" class="hidden">
+        <div class="table-scroll">
+          <table class="year-table"><thead><tr><th>Year</th><th>Amount</th></tr></thead>
+            <tbody id="savings-year-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 6. Discounting & Tax ──────────────────────────────────────────── -->
+    <section class="input-section">
+      <h2 class="section-title">Discounting &amp; Tax</h2>
+
+      <div class="field-grid cols-1" style="margin-bottom:10px">
+        <div class="field-group">
+          <label for="inp-discount-rate">
+            Discount Rate (%)
+            <span class="tooltip-icon" data-tooltip="Your required return on investment — or cost of capital. Higher means you demand bigger returns. Typical range: 6–15%. If unsure, 8–10% is a common starting point.">?</span>
+          </label>
+          <input type="number" id="inp-discount-rate" min="0" max="100" step="0.5" value="8">
+        </div>
+      </div>
+
+      <div class="field-group toggle-group" style="margin-bottom:8px">
+        <label>
+          <input type="checkbox" id="inp-tax-enabled" checked>
+          Apply corporate tax to net cash flows
+          <span class="tooltip-icon" data-tooltip="When on, tax is deducted from taxable profit (inflows minus operating costs minus depreciation). Capex is capitalised and depreciated, not expensed directly.">?</span>
+        </label>
+      </div>
+
+      <div id="tax-fields">
+        <div class="field-grid">
+          <div class="field-group">
+            <label for="inp-tax-rate">
+              Tax Rate (%)
+              <span class="tooltip-icon" data-tooltip="Corporate tax rate on profit. UK: 25% (2023). US federal: 21%. Adjust to your jurisdiction.">?</span>
+            </label>
+            <input type="number" id="inp-tax-rate" min="0" max="100" step="0.5" value="20">
+          </div>
+          <div class="field-group">
+            <label for="inp-dep-period">
+              Depreciation Period (years)
+              <span class="tooltip-icon" data-tooltip="Capex is spread as a tax-deductible expense over this many years (straight-line). Depreciation reduces taxable profit — this is the 'tax shield' effect.">?</span>
+            </label>
+            <input type="number" id="inp-dep-period" min="1" max="50" value="5">
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /inputs-panel -->
+
+  <!-- ════════════════════ OUTPUT PANEL ══════════════════════════════════════ -->
+  <div class="outputs-panel">
+
+    <!-- Validation banner (shown when there are input warnings) -->
+    <div id="validation-banner" class="validation-banner hidden">
+      <span>⚠</span>
+      <div id="validation-text"></div>
+    </div>
+
+    <!-- Traffic light -->
+    <div class="traffic-light-bar">
+      <div class="tl-dot" id="tl-dot"></div>
+      <p class="tl-text" id="tl-text">Enter your assumptions on the left to see results.</p>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="summary-cards">
+      <div class="summary-card">
+        <div class="card-label">
+          NPV
+          <span class="tooltip-icon" data-tooltip="Net Present Value: the total value this project creates today, after accounting for the time value of money. NPV &gt; 0 means the project adds value at your chosen discount rate.">?</span>
+        </div>
+        <div class="card-value" id="out-npv">—</div>
+        <div class="card-sub">Net present value</div>
+      </div>
+      <div class="summary-card">
+        <div class="card-label">
+          IRR
+          <span class="tooltip-icon" data-tooltip="Internal Rate of Return: the effective annual % return this project delivers. If IRR &gt; your discount rate, the project is worthwhile.">?</span>
+        </div>
+        <div class="card-value" id="out-irr">—</div>
+        <div class="card-sub" id="out-irr-sub">Annual return rate</div>
+      </div>
+      <div class="summary-card">
+        <div class="card-label">
+          Simple ROI
+          <span class="tooltip-icon" data-tooltip="Simple ROI: (total benefits − total costs) ÷ total costs. Quick and intuitive, but ignores the time value of money — a £1 benefit in year 10 looks the same as in year 1.">?</span>
+        </div>
+        <div class="card-value" id="out-roi">—</div>
+        <div class="card-sub">No time-value adjustment</div>
+      </div>
+      <div class="summary-card">
+        <div class="card-label">
+          Payback
+          <span class="tooltip-icon" data-tooltip="Classic payback: the year when cumulative (undiscounted) net cash flow turns positive. Shorter is better.">?</span>
+        </div>
+        <div class="card-value" id="out-payback">—</div>
+        <div class="card-sub">Undiscounted</div>
+      </div>
+      <div class="summary-card">
+        <div class="card-label">
+          Disc. Payback
+          <span class="tooltip-icon" data-tooltip="Same as payback but using discounted cash flows — more conservative, accounts for the time value of money. Will always be longer than classic payback.">?</span>
+        </div>
+        <div class="card-value" id="out-disc-payback">—</div>
+        <div class="card-sub">Time-adjusted</div>
+      </div>
+    </div><!-- /summary-cards -->
+
+    <!-- Additional metrics -->
+    <div class="additional-metrics">
+      <div class="metric-item">
+        <span class="metric-label">
+          Profitability Index
+          <span class="tooltip-icon" data-tooltip="PI = 1 + NPV ÷ initial investment. PI &gt; 1 means value creation. Useful for comparing projects of different sizes.">?</span>
+        </span>
+        <span class="metric-value" id="out-pi">—</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">
+          Benefit–Cost Ratio
+          <span class="tooltip-icon" data-tooltip="Discounted benefits ÷ discounted costs. BCR &gt; 1 means every £1 invested returns more than £1 in discounted benefits.">?</span>
+        </span>
+        <span class="metric-value" id="out-bcr">—</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">
+          Equiv. Annual Benefit
+          <span class="tooltip-icon" data-tooltip="The NPV spread as an equal annual payment over the project horizon. Useful for comparing projects of different lengths.">?</span>
+        </span>
+        <span class="metric-value" id="out-eab">—</span>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-section">
+      <div class="chart-box">
+        <h3>Cumulative Discounted Cash Flow</h3>
+        <canvas id="chart-line"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Annual Cash Flows</h3>
+        <canvas id="chart-bar"></canvas>
+      </div>
+    </div>
+
+    <!-- Cash flow table -->
+    <div class="cf-table-section">
+      <h3>Annual Cash Flow Detail</h3>
+      <div class="table-scroll">
+        <table class="cf-table" id="cf-table"></table>
+      </div>
+    </div>
+
+  </div><!-- /outputs-panel -->
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="finance.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
