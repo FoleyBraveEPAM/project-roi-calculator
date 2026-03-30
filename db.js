@@ -1,17 +1,18 @@
 /**
  * db.js — SQL Server connection module
  */
+require('dotenv').config();
 const sql = require('mssql');
 
 const config = {
-  server: 'localhost',
-  port: 1433,
-  database: 'RoiCalculator',
+  server: process.env.DB_SERVER || 'localhost',
+  port: parseInt(process.env.DB_PORT || '1433', 10),
+  database: process.env.DB_NAME || 'RoiCalculator',
   authentication: {
     type: 'default',
     options: {
-      userName: 'sa',
-      password: 'Garage11_'
+      userName: process.env.DB_USER || 'sa',
+      password: process.env.DB_PASSWORD
     }
   },
   options: {
