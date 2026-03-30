@@ -1,0 +1,16 @@
+{
+  "name": "ai-run-vibe",
+  "version": "1.0.0",
+  "description": "ROI Calculator with SQL Server backend",
+  "main": "app.js",
+  "scripts": {
+    "test": "jest finance.test.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "mssql": "^11.0.0"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0"
+  }
+}
